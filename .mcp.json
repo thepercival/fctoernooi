@@ -1,0 +1,30 @@
+{
+	"mcpServers": {
+		"chrome-devtools": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"chrome-devtools-mcp@latest",
+				"--executablePath=/usr/bin/vivaldi-stable"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"chrome-devtools-slim": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"chrome-devtools-mcp@latest",
+				"--executablePath=/usr/bin/vivaldi-stable",
+				"--slim",
+				"--headless"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
