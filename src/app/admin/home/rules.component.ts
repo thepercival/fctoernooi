@@ -1,4 +1,4 @@
-import { Component, Injector, OnInit, inject } from '@angular/core';
+import { Component, Injector, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { IAlertType } from '../../shared/common/alert';
@@ -25,7 +25,7 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
   private ruleRepository = inject(TournamentRuleRepository);
 
   faSpinner = faSpinner;
-  public rules!: JsonTournamentRule[];
+  public readonly rules = signal<JsonTournamentRule[] | undefined>(undefined);
   
   validations: any = {
     'minlengthdescription': TournamentRuleRepository.MIN_LENGTH_DESCRIPTION,
@@ -53,15 +53,13 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
     this.ruleRepository.getObjects(this.tournament)
       .subscribe({
         next: (rules: JsonTournamentRule[]) => {
-          this.rules = rules;
+          this.rules.set(rules);
           this.processing.set(false);
         },
         error: (e) => {
           this.alert.set({ type: IAlertType.Danger, message: e }); this.processing.set(false);
         }
       });
-    
-    this.processing.set(false);
   }
 
   addRule() {
@@ -72,7 +70,7 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
       this.ruleRepository.createObject(text, this.tournament)
         .subscribe({
           next: (newRule: JsonTournamentRule) => {
-            this.rules.push(newRule);
+            this.rules.update(rules => [...(rules ?? []), newRule]);
             this.processing.set(false);
             this.alert.set(undefined);
           },
@@ -84,14 +82,15 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
   }
 
   editRule(rule: JsonTournamentRule) {
-    this.processing.set(true);
     const modal = this.getTextModal(true, rule.text);
     const initialText = rule.text;    
     modal.result.then((text: string) => {
+      this.processing.set(true);
       rule.text = text;
       this.ruleRepository.editObject(rule, this.tournament)
         .subscribe({
           next: (updatedRule: JsonTournamentRule) => {
+            this.rules.update(rules => rules ? [...rules] : rules);
             this.alert.set(undefined);
             this.processing.set(false);
           },
@@ -105,7 +104,7 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
   }
 
   getRule(priority: number): JsonTournamentRule|undefined {
-    return this.rules.find((rule: JsonTournamentRule) => rule.priority === priority)
+    return this.rules()?.find((rule: JsonTournamentRule) => rule.priority === priority)
   }
 
 
@@ -134,7 +133,7 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
     this.ruleRepository.upgradeObject(ruleToUpgrade, ruleToDowngrade, this.tournament)
       .subscribe({
         next: () => {
-          this.rules.sort((ruleA, ruleB) => ruleA.priority - ruleB.priority);
+          this.rules.update(rules => rules ? [...rules].sort((ruleA, ruleB) => ruleA.priority - ruleB.priority) : rules);
           this.processing.set(false);
         },
         error: (e: string) => {
@@ -159,10 +158,7 @@ export class TournamentRulesComponent extends TournamentComponent implements OnI
   }
 
   removeFromList(rule: JsonTournamentRule) {
-    const idx = this.rules.indexOf(rule);
-    if (idx >= 0) {
-      this.rules.splice(idx, 1);
-    }
+    this.rules.update(rules => rules?.filter(r => r !== rule));
   }
 
   linkToHome() {

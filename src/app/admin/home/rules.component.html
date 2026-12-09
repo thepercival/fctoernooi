@@ -19,7 +19,7 @@
     @if (alert()) {
       <ngb-alert [type]="alert()!.type">{{ alert()!.message }}</ngb-alert>
     }
-    @if (!processing() && rules) {
+    @if (!processing() && rules(); as rules) {
       <table class="table mt-3">
         <thead>
           <tr>
